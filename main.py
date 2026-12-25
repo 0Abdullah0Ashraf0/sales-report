@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 
 from cleaning import clean_row
+from validation import validate_row
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_PATH = BASE_DIR / "data" / "sales_transactions.csv"
@@ -16,17 +17,38 @@ def load_rows(csv_path):
         return list(reader)
 
 
+def process_rows(raw_rows):
+    """Clean and validate all raw rows, separating valid rows from rejected rows."""
+    valid_rows = []
+    rejected_rows = []
+    seen_ids = set()
+
+    for row_number, raw_row in enumerate(raw_rows, start=1):
+        cleaned_row = clean_row(raw_row)
+        try:
+            validated_row = validate_row(cleaned_row, seen_ids)
+        except ValueError as error:
+            rejected_rows.append(
+                (row_number, cleaned_row["transaction_id"], str(error))
+            )
+            continue
+        valid_rows.append(validated_row)
+
+    return valid_rows, rejected_rows
+
+
 def main():
-    """Load and clean the raw sales CSV and report counts."""
+    """Load, clean and validate the raw sales CSV and print row counts."""
     try:
         raw_rows = load_rows(DATA_PATH)
     except FileNotFoundError:
         print(f"Error: Input file not found at {DATA_PATH}")
         return
 
-    cleaned_rows = [clean_row(raw_row) for raw_row in raw_rows]
+    valid_rows, rejected_rows = process_rows(raw_rows)
     print(f"Rows read: {len(raw_rows)}")
-    print(f"Rows cleaned: {len(cleaned_rows)}")
+    print(f"Valid rows: {len(valid_rows)}")
+    print(f"Rejected rows: {len(rejected_rows)}")
 
 
 if __name__ == "__main__":
