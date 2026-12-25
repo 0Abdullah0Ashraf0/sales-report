@@ -3,6 +3,8 @@
 import csv
 from pathlib import Path
 
+from cleaning import clean_row
+
 BASE_DIR = Path(__file__).resolve().parent
 DATA_PATH = BASE_DIR / "data" / "sales_transactions.csv"
 
@@ -15,14 +17,16 @@ def load_rows(csv_path):
 
 
 def main():
-    """Load the raw sales CSV and report the number of rows read."""
+    """Load and clean the raw sales CSV and report counts."""
     try:
         raw_rows = load_rows(DATA_PATH)
     except FileNotFoundError:
         print(f"Error: Input file not found at {DATA_PATH}")
         return
 
+    cleaned_rows = [clean_row(raw_row) for raw_row in raw_rows]
     print(f"Rows read: {len(raw_rows)}")
+    print(f"Rows cleaned: {len(cleaned_rows)}")
 
 
 if __name__ == "__main__":
